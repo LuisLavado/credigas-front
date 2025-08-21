@@ -1,0 +1,40 @@
+services:
+  dev:
+    build:
+      context: .
+      target: dev
+    container_name: credigas-front-dev
+    ports:
+      - "4200:4200"
+    # Montamos tu carpeta de trabajo y aislamos node_modules en un volumen
+    volumes:
+      - .:/usr/src/app
+      - node_modules:/usr/src/app/node_modules
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+      - NG_CLI_ANALYTICS=ci
+    # 1) Crea el proyecto si no existe
+    # 2) Instala dependencias
+    # 3) Levanta el dev server
+    command: >
+      bash -lc "
+        if [ ! -f angular.json ]; then
+          npx -y @angular/cli@19 new credigas-front --directory . --skip-git --routing --style=scss --standalone --package-manager npm;
+        fi &&
+        npm install &&
+        npm start -- --host 0.0.0.0 --port 4200 --poll 2000
+      "
+    # Opcional en Linux para evitar archivos como root:
+    # user: "${UID:-1000}:${GID:-1000}"
+
+  prod:
+    build:
+      context: .
+      target: prod
+    container_name: credigas-front
+    ports:
+      - "8080:80"
+    # El build de prod asume que ya existe el proyecto (ejecuta antes "dev")
+
+volumes:
+  node_modules:
